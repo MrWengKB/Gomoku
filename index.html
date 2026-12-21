@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>纯粹五子棋 · AI 指导棋 (Gomoku)</title>
+  <meta name="description" content="纯粹、无广告、支持教练视角指导棋的现代五子棋网页应用。支持无禁手与连珠有禁手、攻防热力图、漏防温柔提醒与 VCF 算杀 AI。" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-seal">连</span>
+        <div class="brand-text">
+          <h1>纯粹五子棋</h1>
+          <span class="brand-sub">AI 指导棋 · 无广告本地运行</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="mode-tabs" role="tablist" aria-label="对弈模式">
+          <button class="mode-tab active" data-mode="coach" role="tab" aria-selected="true">指导棋</button>
+          <button class="mode-tab" data-mode="standard" role="tab" aria-selected="false">自由对弈</button>
+          <button class="mode-tab" data-mode="local" role="tab" aria-selected="false">双人同屏</button>
+        </div>
+        <button id="btnSound" class="icon-btn" title="音效开关" aria-label="音效开关">🔊</button>
+        <button id="btnMobileDrawer" class="icon-btn mobile-only" title="棋谱与设置" aria-label="棋谱与设置">☰</button>
+      </div>
+    </header>
+
+    <!-- Main 3-column / Responsive Workspace -->
+    <main class="workspace">
+      <!-- Left Status & Coach Legend Column (Desktop) -->
+      <aside class="left-panel">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>当前对局</h2>
+            <span id="ruleBadge" class="badge badge-rule">无禁手</span>
+          </div>
+
+          <div class="turn-card">
+            <div class="turn-row">
+              <span id="leftTurnStone" class="stone-chip black"></span>
+              <div>
+                <div id="leftTurnText" class="turn-main">黑方落子</div>
+                <div id="leftSubText" class="turn-sub">第 1 手 · 轮到你思考</div>
+              </div>
+            </div>
+            <div id="openingBox" class="opening-box hidden">
+              <span class="opening-tag" id="openingName">花月局</span>
+              <span class="opening-desc" id="openingDesc"></span>
+            </div>
+          </div>
+
+          <div class="legend-section" id="coachLegendCard">
+            <h3>教练视角图例</h3>
+            <ul class="legend-list">
+              <li><span class="dot dot-def-crit"></span> 必防点（冲四 / 即将连五）</li>
+              <li><span class="dot dot-def"></span> 防守要点（封堵对手活三）</li>
+              <li><span class="dot dot-atk-strong"></span> 推荐强攻（活四 / 活三）</li>
+              <li><span class="dot dot-atk"></span> 进攻扩展（先手冲四 / 双活二）</li>
+              <li id="legendForbiddenRow" class="hidden"><span class="dot-x">×</span> 黑棋禁手点（悬停查看原因）</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-card rule-summary-card">
+          <div class="panel-head">
+            <h2>规则说明</h2>
+          </div>
+          <p id="ruleSummaryText" class="rule-desc">
+            <strong>无禁手模式（自由五子棋）</strong>：黑白双方任意方向连成 5 子及以上即获胜，适合休闲对弈与初学者。
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center: 15x15 Board Stage -->
+      <section class="board-stage">
+        <div class="board-card">
+          <!-- Compact Top Status Strip -->
+          <div class="status-strip">
+            <div class="turn-indicator">
+              <span id="turnDot" class="stone-chip black sm"></span>
+              <span id="turnLabel">黑方落子</span>
+              <span id="openingPill" class="opening-pill hidden"></span>
+              <span id="reviewBadge" class="review-badge hidden">复盘浏览中</span>
+            </div>
+            <div id="engineStatus" class="engine-status">引擎就绪</div>
+          </div>
+
+          <!-- Forbidden Hover / Click Tooltip -->
+          <div id="forbiddenToast" class="forbidden-toast hidden" role="status"></div>
+
+          <!-- SVG Board Container -->
+          <div id="boardContainer" class="board-container"></div>
+
+          <!-- Mobile Two-Step Confirm Bar -->
+          <div id="confirmBar" class="confirm-bar hidden">
+            <span id="confirmCoordText">已预选 H8</span>
+            <div class="confirm-actions">
+              <button id="btnCancelPending" class="btn btn-sm">取消</button>
+              <button id="btnConfirmMove" class="btn btn-sm btn-primary">确认落子</button>
+            </div>
+          </div>
+
+          <!-- Blunder Warning Banner ("漏防温柔提醒") -->
+          <div id="blunderBanner" class="blunder-banner hidden" role="alert">
+            <div class="blunder-head">
+              <span id="blunderTitle" class="blunder-title">⚠️ 漏防提醒</span>
+            </div>
+            <p id="blunderMessage" class="blunder-msg"></p>
+            <div class="blunder-actions">
+              <button id="btnBlunderUndo" class="btn btn-primary btn-sm">↩ 悔棋重走</button>
+              <button id="btnBlunderKeep" class="btn btn-sm">坚持这样走</button>
+            </div>
+          </div>
+
+          <!-- Hint Explanation Banner -->
+          <div id="hintBanner" class="hint-banner hidden">
+            <div class="hint-banner-head">
+              <span class="hint-title">🧭 教练推荐落点</span>
+              <button id="btnCloseHint" class="text-btn">隐藏</button>
+            </div>
+            <div id="hintList" class="hint-list"></div>
+          </div>
+        </div>
+
+        <!-- Primary Action Bar -->
+        <div class="action-bar">
+          <button id="btnHint" class="btn btn-coach">💡 提示</button>
+          <button id="btnUndo" class="btn">↩ 悔棋</button>
+          <button id="btnSwapSide" class="btn">⇄ 换先后手</button>
+          <button id="btnRestart" class="btn">↻ 新局</button>
+          <button id="btnCopyRecord" class="btn">📋 棋谱</button>
+        </div>
+      </section>
+
+      <!-- Right: Controls & Move History -->
+      <aside class="side-panel" id="sidePanel">
+        <div class="mobile-drawer-head mobile-only">
+          <h2>对局设置与棋谱</h2>
+          <button id="btnCloseDrawer" class="icon-btn" aria-label="关闭">✕</button>
+        </div>
+
+        <!-- Match Settings Card -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>对局设置</h2>
+            <span id="modeBadge" class="badge badge-coach">指导棋</span>
+          </div>
+
+          <div class="form-row">
+            <label>规则模式</label>
+            <div class="segmented" id="ruleSelector">
+              <button type="button" data-rule="freestyle" class="seg-btn active">无禁手</button>
+              <button type="button" data-rule="renju" class="seg-btn">有禁手 (连珠)</button>
+            </div>
+          </div>
+
+          <div class="form-row" id="difficultyRow">
+            <label for="selectDifficulty">AI 棋力</label>
+            <select id="selectDifficulty" class="select-input"></select>
+          </div>
+          <p id="difficultyDesc" class="field-hint"></p>
+
+          <div class="form-row" id="sideRow">
+            <label>我方执子</label>
+            <div class="segmented" id="sideSelector">
+              <button type="button" data-side="black" class="seg-btn active">执黑先手</button>
+              <button type="button" data-side="white" class="seg-btn">执白后手</button>
+              <button type="button" data-side="random" class="seg-btn">随机</button>
+            </div>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input type="checkbox" id="chkHeatmap" checked />
+              <span>攻防热力点</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkBlunder" checked />
+              <span>漏防提醒</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkMoveNumbers" />
+              <span>落子手数</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkCoords" checked />
+              <span>边缘坐标</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkConfirmMove" />
+              <span>防误触确认</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Move History Card -->
+        <div class="panel-card history-card">
+          <div class="panel-head">
+            <h2>对局棋谱 <span id="moveCountBadge" class="muted-count">(0 手)</span></h2>
+            <div class="history-tools">
+              <button id="btnReturnLive" class="text-btn hidden">回到最新</button>
+              <button id="btnExportMoves" class="text-btn">复制</button>
+            </div>
+          </div>
+          <div id="moveHistoryList" class="move-history-list">
+            <div class="empty-history">尚未落子，点击棋盘开始对弈</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modalIcon" class="modal-icon">🏆</div>
+      <h2 id="modalTitle">黑方获胜</h2>
+      <p id="modalDesc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button id="btnModalReview" class="btn">查看盘面</button>
+        <button id="btnModalRestart" class="btn btn-primary">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

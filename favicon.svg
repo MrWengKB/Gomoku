@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ebd09e"/>
+      <stop offset="100%" stop-color="#cfa060"/>
+    </linearGradient>
+    <radialGradient id="bStone" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#5a5a5a"/>
+      <stop offset="45%" stop-color="#222222"/>
+      <stop offset="100%" stop-color="#0b0b0b"/>
+    </radialGradient>
+    <radialGradient id="wStone" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#eceae4"/>
+      <stop offset="100%" stop-color="#c9c4b8"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#wood)" stroke="#8c5f2c" stroke-width="2.5"/>
+  <g stroke="#7b5224" stroke-width="1.4" opacity="0.65">
+    <line x1="20" y1="10" x2="20" y2="54"/>
+    <line x1="44" y1="10" x2="44" y2="54"/>
+    <line x1="10" y1="20" x2="54" y2="20"/>
+    <line x1="10" y1="44" x2="54" y2="44"/>
+  </g>
+  <circle cx="22" cy="22" r="11" fill="url(#bStone)"/>
+  <circle cx="42" cy="42" r="11" fill="url(#wStone)" stroke="#b5afa0" stroke-width="0.8"/>
+  <circle cx="22" cy="22" r="2.2" fill="#e04f3e"/>
+</svg>
